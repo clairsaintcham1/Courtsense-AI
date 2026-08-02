@@ -16,6 +16,7 @@ from app.api.dependencies import get_current_athlete, get_current_user
 from app.database import get_db
 from app.models import Athlete, User, TrainingPlan, Workout
 from app.models.training import PlanStatus
+from app.services import billing_service
 
 router = APIRouter(tags=["training"])
 
@@ -155,6 +156,15 @@ async def generate_plan(
     Uses the athlete's latest video analysis, skill ratings, and RAG-powered
     drill library search to create a plan targeting weak areas.
     """
+    # Training plans are a Pro+ feature — enforced when billing is live.
+    if not await billing_service.check_feature_access(
+        db, athlete.user_id, "training_plans"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Personalized training plans are a Pro feature. Upgrade to generate plans.",
+        )
+
     from app.services.training_service import generate_training_plan
 
     try:

@@ -16,6 +16,7 @@ from app.database import get_db
 from app.models import Athlete, Video, Analysis, User
 from app.models.analysis import AnalysisStatus, ConfidenceLevel
 from app.models.video import VideoStatus
+from app.services import billing_service
 
 router = APIRouter(tags=["analyses"])
 
@@ -148,6 +149,14 @@ async def trigger_analysis(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Analysis already completed for this video",
             )
+    # Enforce the monthly analysis quota (free tier: 3/month) when billing is live.
+    try:
+        await billing_service.ensure_analysis_available(db, athlete.user_id)
+    except billing_service.QuotaExceeded as exc:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=str(exc),
+        )
 
     # Create a pending Analysis record
     analysis = Analysis(

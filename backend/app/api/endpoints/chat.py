@@ -15,6 +15,7 @@ from app.api.dependencies import get_current_athlete
 from app.database import get_db
 from app.models import Athlete, ChatMessage
 from app.models.chat import ChatRole
+from app.services import billing_service
 
 router = APIRouter(tags=["chat"])
 
@@ -66,6 +67,15 @@ async def send_message(
     Rate limit: 30 messages per hour per athlete (HTTP 429 on exceed).
     """
     from app.services.chat_service import get_coach_response, RateLimitExceeded
+
+    # AI Coach chat is a Pro+ feature — enforced when billing is live.
+    if not await billing_service.check_feature_access(
+        db, athlete.user_id, "ai_coach_chat"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="AI Coach chat is a Pro feature. Upgrade to keep chatting with Coach AI.",
+        )
 
     # Basic validation
     if not body.message or not body.message.strip():

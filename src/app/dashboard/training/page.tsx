@@ -19,10 +19,12 @@ import {
   Loader2,
   Calendar,
   Trophy,
+  Lock,
 } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
+import { useSubscription } from "@/lib/use-subscription";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -77,6 +79,7 @@ const INTENSITY_COLORS: Record<string, string> = {
 
 export default function TrainingPage() {
   const { getToken } = useAuth();
+  const { subscription, isFree } = useSubscription();
 
   const [plan, setPlan] = useState<TrainingPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -233,6 +236,48 @@ export default function TrainingPage() {
     );
   }
 
+  // ── Free tier gate ─────────────────────────────────────────────────────
+  // Personalized training plans are a Pro+ feature.
+  if (subscription && isFree) {
+    return (
+      <div className="min-h-screen bg-black">
+        <header className="border-b border-zinc-800 bg-zinc-950/50 backdrop-blur-sm sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 text-zinc-400 hover:text-zinc-200 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="text-sm font-medium">Dashboard</span>
+            </Link>
+            <span className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">
+              CourtSense AI
+            </span>
+            <div className="w-20" />
+          </div>
+        </header>
+        <main className="max-w-2xl mx-auto px-4 py-16 sm:py-24 flex flex-col items-center text-center">
+          <div className="w-20 h-20 rounded-2xl bg-orange-500/10 flex items-center justify-center mb-6">
+            <Lock className="w-10 h-10 text-orange-400" />
+          </div>
+          <h1 className="text-3xl font-bold text-white mb-3">
+            Personalized Training Plans are a Pro Feature
+          </h1>
+          <p className="text-zinc-400 text-lg max-w-md mb-8">
+            Upgrade to Pro to get a custom 7-day workout plan built from your
+            video analysis — our AI identifies your weak areas and picks the
+            best drills just for you.
+          </p>
+          <Link href="/dashboard/billing">
+            <Button size="lg" className="gap-2 text-base px-8 py-6">
+              <Zap className="w-5 h-5" />
+              Upgrade to Pro — $19/mo
+            </Button>
+          </Link>
+        </main>
+      </div>
+    );
+  }
   // ── No plan — CTA ────────────────────────────────────────────────────
   if (!plan) {
     return (

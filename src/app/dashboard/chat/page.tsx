@@ -10,9 +10,12 @@ import {
   User,
   Loader2,
   AlertCircle,
+  Lock,
+  Zap,
 } from "lucide-react";
 import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
+import { useSubscription } from "@/lib/use-subscription";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -33,6 +36,7 @@ const SUGGESTIONS = [
 export default function ChatPage() {
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
+  const { subscription, loading: subLoading, isFree } = useSubscription();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -196,6 +200,64 @@ export default function ChatPage() {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
+      </div>
+    );
+  }
+
+  // ── Free tier gate ─────────────────────────────────────────────────────
+  // AI Coach chat is a Pro+ feature. Free users see an upgrade prompt instead
+  // of the chat interface (the backend also enforces this once billing is live).
+  if (subscription && isFree) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col">
+        <header className="border-b border-zinc-800 bg-zinc-950/50 backdrop-blur-sm sticky top-0 z-10 shrink-0">
+          <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 text-zinc-400 hover:text-zinc-200 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="text-sm font-medium">Dashboard</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-orange-400" />
+              </div>
+              <span className="text-sm font-semibold text-zinc-200">Coach AI</span>
+            </div>
+            <div className="w-20" />
+          </div>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-4 py-12">
+          <Card className="border-zinc-800 bg-zinc-900/60 max-w-md w-full">
+            <CardContent className="p-8 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-orange-500/10 flex items-center justify-center mx-auto mb-5">
+                <Lock className="w-8 h-8 text-orange-400" />
+              </div>
+              <h1 className="text-2xl font-bold text-white mb-2">
+                Upgrade to Pro to chat with Coach AI
+              </h1>
+              <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
+                Your 24/7 personal basketball coach is a Pro feature. Get
+                instant answers on shooting form, footwork, drills, game
+                strategy, and more — anytime, anywhere.
+              </p>
+              <div className="flex flex-col gap-3">
+                <Link href="/dashboard/billing" className="w-full">
+                  <Button className="w-full gap-2">
+                    <Zap className="w-4 h-4" />
+                    Upgrade to Pro — $19/mo
+                  </Button>
+                </Link>
+                <Link href="/dashboard" className="w-full">
+                  <Button variant="outline" className="w-full">
+                    Back to Dashboard
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }

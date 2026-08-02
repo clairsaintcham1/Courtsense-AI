@@ -4,9 +4,10 @@ import { useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Upload, ArrowLeft, CheckCircle, AlertCircle, Loader2, Video, X, CloudUpload } from "lucide-react";
+import { Upload, ArrowLeft, CheckCircle, AlertCircle, Loader2, Video, X, CloudUpload, Zap, Sparkles } from "lucide-react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
+import { useSubscription } from "@/lib/use-subscription";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
@@ -24,6 +25,7 @@ type UploadState =
 
 export default function UploadPage() {
   const { getToken } = useAuth();
+  const { subscription, loading: subLoading, isFree } = useSubscription();
   const [state, setState] = useState<UploadState>({ phase: "idle" });
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -394,10 +396,79 @@ export default function UploadPage() {
           </p>
         </div>
 
+        {/* Free-tier usage banner */}
+        {isFree && subscription && (
+          <div className="mb-6 rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white mb-1.5">
+                <Zap className="w-4 h-4 text-orange-400" />
+                {subscription.analyses_used} of{" "}
+                {subscription.analyses_limit ?? 3} free analyses used this month
+              </div>
+              <div className="h-1.5 w-full sm:w-64 rounded-full bg-zinc-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    (subscription.analyses_remaining ?? 0) === 0
+                      ? "bg-red-500"
+                      : "bg-orange-500"
+                  }`}
+                  style={{
+                    width: `${Math.min(
+                      ((subscription.analyses_used ?? 0) /
+                        (subscription.analyses_limit ?? 3)) *
+                        100,
+                      100
+                    )}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-zinc-500">
+                {subscription.analyses_remaining === 0
+                  ? "You've used all your free analyses this month."
+                  : `${subscription.analyses_remaining} analysis${
+                      subscription.analyses_remaining === 1 ? "" : "es"
+                    } remaining this month.`}
+              </p>
+            </div>
+            <Link href="/dashboard/billing">
+              <Button size="sm" variant="outline" className="gap-1.5 shrink-0">
+                <Sparkles className="w-4 h-4 text-orange-400" />
+                Upgrade for unlimited
+              </Button>
+            </Link>
+          </div>
+        )}
+
         {/* Main card */}
         <Card className="border-zinc-800 bg-zinc-900/60">
           <CardContent className="p-0">
-            {renderContent()}
+            {isFree &&
+            subscription &&
+            (subscription.analyses_remaining ?? 0) === 0 ? (
+              <div className="flex flex-col items-center gap-5 py-16 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-orange-500/10 flex items-center justify-center">
+                  <Zap className="w-8 h-8 text-orange-400" />
+                </div>
+                <div>
+                  <p className="text-lg font-semibold text-white mb-1">
+                    Free analyses used up
+                  </p>
+                  <p className="text-sm text-zinc-400 max-w-md mx-auto">
+                    You've used all 3 free video analyses this month. Upgrade to
+                    Pro for unlimited analyses — or try again when your allowance
+                    resets next month.
+                  </p>
+                </div>
+                <Link href="/dashboard/billing">
+                  <Button className="gap-2">
+                    <Sparkles className="w-4 h-4" />
+                    Upgrade to Pro
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              renderContent()
+            )}
           </CardContent>
         </Card>
 

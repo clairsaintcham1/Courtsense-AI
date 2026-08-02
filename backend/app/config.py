@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # Stripe
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
+    # Public frontend URL — used for Stripe success/cancel and portal return URLs
+    FRONTEND_URL: str = "http://localhost:3000"
 
     # Application
     ENVIRONMENT: str = "development"

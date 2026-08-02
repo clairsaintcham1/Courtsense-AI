@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Upload, MessageCircle, LogOut, Sparkles, TrendingUp, Clock, Video, ArrowRight, Dumbbell, Flame, CheckCircle, Circle, BarChart3, Trophy, Medal, Award, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSubscription } from "@/lib/use-subscription";
 import Link from "next/link";
 
 interface OnboardingData {
@@ -37,6 +38,7 @@ export default function DashboardPage() {
   const { signOut } = useClerk();
   const { getToken } = useAuth();
   const router = useRouter();
+  const { subscription, isFree } = useSubscription();
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
   const [recentAnalyses, setRecentAnalyses] = useState<RecentAnalysis[]>([]);
   const [loadingAnalyses, setLoadingAnalyses] = useState(true);
@@ -295,7 +297,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Stats row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <Card className="border-zinc-800 bg-zinc-900/60">
             <CardContent className="p-5 flex items-center gap-4">
               <div className="w-10 h-10 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
